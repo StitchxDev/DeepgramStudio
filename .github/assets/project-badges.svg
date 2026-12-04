@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="380" height="28" viewBox="0 0 380 28" role="img" aria-labelledby="title">
+  <title id="title">macOS 14 or later, native SwiftUI app, Deepgram API</title>
+  <defs>
+    <clipPath id="macos"><rect width="112" height="28" rx="6"/></clipPath>
+    <clipPath id="swiftui"><rect width="124" height="28" rx="6"/></clipPath>
+    <clipPath id="deepgram"><rect width="128" height="28" rx="6"/></clipPath>
+  </defs>
+  <g font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" text-anchor="middle">
+    <g clip-path="url(#macos)">
+      <rect width="112" height="28" fill="#263137"/>
+      <rect x="65" width="47" height="28" fill="#324c60"/>
+      <text x="33" y="18" fill="#f2f6f7">macOS</text>
+      <text x="89" y="18" fill="#f2f6f7">14+</text>
+    </g>
+    <g transform="translate(120)" clip-path="url(#swiftui)">
+      <rect width="124" height="28" fill="#263137"/>
+      <rect x="69" width="55" height="28" fill="#1c567a"/>
+      <text x="35" y="18" fill="#f2f6f7">SwiftUI</text>
+      <text x="97" y="18" fill="#f2f6f7">Native</text>
+    </g>
+    <g transform="translate(252)" clip-path="url(#deepgram)">
+      <rect width="128" height="28" fill="#263137"/>
+      <rect x="83" width="45" height="28" fill="#83f7bf"/>
+      <text x="42" y="18" fill="#f2f6f7">Deepgram</text>
+      <text x="106" y="18" fill="#102921">API</text>
+    </g>
+  </g>
+</svg>
