@@ -8,6 +8,7 @@
 
 /* Begin PBXFileReference section */
 		000000000000000000000006 /* DeepgramStudio.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = DeepgramStudio.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		000000000000000000000010 /* Version.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Version.xcconfig; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -29,6 +30,7 @@
 			isa = PBXGroup;
 			children = (
 				000000000000000000000003 /* Studio */,
+				000000000000000000000010 /* Version.xcconfig */,
 				000000000000000000000004 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -132,6 +134,7 @@
 		};
 		00000000000000000000000E /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 000000000000000000000010 /* Version.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "-";
@@ -139,7 +142,6 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Deepgram Studio";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Stream your microphone to Deepgram during a voice agent session.";
-				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = local.deepgramstudio.mac;
 				PRODUCT_NAME = DeepgramStudio;
 			};
@@ -147,6 +149,7 @@
 		};
 		00000000000000000000000F /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 000000000000000000000010 /* Version.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "-";
@@ -154,7 +157,6 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Deepgram Studio";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Stream your microphone to Deepgram during a voice agent session.";
-				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = local.deepgramstudio.mac;
 				PRODUCT_NAME = DeepgramStudio;
 			};

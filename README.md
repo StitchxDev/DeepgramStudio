@@ -26,11 +26,17 @@ Search model and voice menus by name or ID. Voice search also matches languages,
 
 ## Getting started
 
-You’ll need macOS 14 or later, Xcode, and a Deepgram project API key. [Deepgram Console](https://console.deepgram.com/)
+Download a PKG or DMG for macOS 14 or later from [GitHub Releases](../../releases). The builds support Apple silicon and Intel Macs. Add a Deepgram project API key when you first open the app. [Deepgram Console](https://console.deepgram.com/)
+
+### Build from source
 
 1. Open `DeepgramStudio.xcodeproj` in Xcode.
 2. Select the **DeepgramStudio** scheme and **My Mac**, then choose **Run**.
 3. In the app, select **Add API key**, enter your key, and open the tool you want to use.
+
+### Publish a version
+
+Update `MARKETING_VERSION` in `Version.xcconfig` and commit the change. Create a matching tag such as `v0.1.1` and push it to GitHub. The release workflow builds both installers and publishes them with the release notes. To supply custom notes, add `.github/release-notes/<tag>.md` before tagging.
 
 ## API key storage
 
