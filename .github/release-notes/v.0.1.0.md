@@ -1,4 +1,4 @@
-Deepgram Studio’s first macOS release brings voice agents, speech synthesis, and transcription into one native app.
+Deepgram Studio’s first macOS release lets you talk to real-time voice agents, turn scripts into WAV files, and transcribe recordings or live microphone input in one native app.
 
 ## Highlights
 

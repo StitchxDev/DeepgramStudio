@@ -36,7 +36,7 @@ Download a PKG or DMG for macOS 14 or later from [GitHub Releases](../../release
 
 ### Publish a version
 
-Update `MARKETING_VERSION` in `Version.xcconfig` and commit the change. Create a matching tag such as `v0.1.1` and push it to GitHub. The release workflow builds both installers and publishes them with the release notes. To supply custom notes, add `.github/release-notes/<tag>.md` before tagging.
+Update `MARKETING_VERSION` in `Version.xcconfig` and commit the change. Create a matching tag such as `v.0.1.0` or `v0.1.0` and push it to GitHub. The release workflow builds both installers and publishes them with the release notes. To supply custom notes, add `.github/release-notes/<tag>.md` before tagging.
 
 ## API key storage
 

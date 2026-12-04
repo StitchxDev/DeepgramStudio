@@ -2,18 +2,19 @@
 set -euo pipefail
 
 if [[ $# != 2 ]]; then
-    printf 'Usage: %s vMAJOR.MINOR.PATCH output-directory\n' "$0" >&2
+    printf 'Usage: %s version-tag output-directory\n' "$0" >&2
     exit 1
 fi
 
 tag=$1
-tag_pattern='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+tag_pattern='^v\.?(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
 if [[ ! "$tag" =~ $tag_pattern ]]; then
     printf 'Expected a version tag such as v0.1.0, got %s.\n' "$tag" >&2
     exit 1
 fi
 
 version=${tag#v}
+version=${version#.}
 output_dir=$2
 project_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 configured_version=$(awk -F ' *= *' '$1 == "MARKETING_VERSION" { print $2 }' "$project_root/Version.xcconfig")
