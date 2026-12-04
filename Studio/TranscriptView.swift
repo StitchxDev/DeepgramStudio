@@ -141,12 +141,11 @@ struct TranscriptView: View {
             Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 10) {
                 GridRow {
                     Text("Model").foregroundStyle(.secondary).frame(width: 80, alignment: .leading)
-                    Picker("Model", selection: $options.model) {
-                        ForEach(availableModels) { m in
-                            Text(m.label).tag(m.id)
-                        }
-                    }
-                    .labelsHidden()
+                    SearchablePicker(
+                        "Model",
+                        selection: $options.model,
+                        options: availableModels.map { .init(id: $0.id, title: $0.label) }
+                    )
                     .disabled(busy || live.active)
 
                     Text("Language").foregroundStyle(.secondary).padding(.leading, 8)

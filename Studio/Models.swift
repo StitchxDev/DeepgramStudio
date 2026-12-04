@@ -211,8 +211,7 @@ struct AgentConfiguration: Equatable {
     var listenSmartFormat: Bool = true
 
     var speakVoiceID: String = "aura-2-thalia-en"
-    var useCustomSpeed: Bool = false
-    var speakSpeed: Double = 1.0
+    var speakSpeed = SpeechSpeed.normal
 
     var enableBuiltInTools: Bool = true
     var continueHistory: Bool = true
@@ -249,6 +248,34 @@ struct AgentConfiguration: Equatable {
 }
 
 // MARK: - TTS Voices & Output Formats
+
+enum SpeechSpeed {
+    static let normal = 100
+    static let step = 5
+
+    // Store hundredths of normal speed so the menu and requests use exact 0.05 steps.
+    static func range(for voiceID: String) -> ClosedRange<Int>? {
+        if voiceID.hasPrefix("flux-"), voiceID.hasSuffix("-en") { return 50...150 }
+        if voiceID.hasPrefix("aura-"), voiceID.hasSuffix("-en") { return 70...150 }
+        // Deepgram recommends 0.90× or higher to avoid disfluencies in Aura-2 Spanish.
+        if voiceID.hasPrefix("aura-2-"), voiceID.hasSuffix("-es") { return 90...150 }
+        return nil
+    }
+
+    static func clamped(_ speed: Int, for voiceID: String) -> Int {
+        guard let range = range(for: voiceID) else { return normal }
+        let bounded = min(max(speed, range.lowerBound), range.upperBound)
+        return ((bounded + step / 2) / step) * step
+    }
+
+    static func multiplier(_ speed: Int) -> Double {
+        Double(speed) / Double(normal)
+    }
+
+    static func label(_ speed: Int) -> String {
+        multiplier(speed).formatted(.number.precision(.fractionLength(2))) + "×"
+    }
+}
 
 struct TTSVoice: Identifiable, Hashable {
     let id: String

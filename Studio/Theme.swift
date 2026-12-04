@@ -47,7 +47,7 @@ struct VoicePickerControl: View {
         voices.first(where: { $0.id == selection })
     }
 
-    private var groupedCategories: [(category: String, items: [TTSVoice])] {
+    private var voiceGroups: [SearchablePicker.Group] {
         let preferredOrder = [
             "Aura-2 • English",
             "Aura-2 • Spanish",
@@ -62,24 +62,23 @@ struct VoicePickerControl: View {
         let grouped = Dictionary(grouping: voices, by: \.categoryLabel)
         let newCategories = grouped.keys.filter { !preferredOrder.contains($0) }.sorted()
         return (newCategories + preferredOrder).compactMap { category in
-            guard let items = grouped[category], !items.isEmpty else { return nil }
-            return (category, items.sorted { $0.displayName < $1.displayName })
+            guard let items = grouped[category] else { return nil }
+            let options = items.sorted { $0.displayName < $1.displayName }.map { voice in
+                let languageNames = voice.languages.compactMap { Locale.current.localizedString(forLanguageCode: $0) }
+                return SearchablePicker.Option(
+                    id: voice.id,
+                    title: voice.displayName,
+                    keywords: [category, voice.architecture, voice.accent] + voice.languages + languageNames + voice.tags
+                )
+            }
+            return SearchablePicker.Group(title: category, options: options)
         }
     }
 
     var body: some View {
         HStack(spacing: 6) {
-            Picker(title, selection: $selection) {
-                ForEach(groupedCategories, id: \.category) { group in
-                    Section(group.category) {
-                        ForEach(group.items) { voice in
-                            Text(voice.displayName).tag(voice.id)
-                        }
-                    }
-                }
-            }
-            .labelsHidden()
-            .frame(minWidth: 165, maxWidth: 230)
+            SearchablePicker(title, selection: $selection, groups: voiceGroups)
+                .frame(minWidth: 165, maxWidth: 230, alignment: .leading)
 
             if let voice = selectedVoice, voice.sampleURL != nil {
                 Button {
@@ -92,6 +91,31 @@ struct VoicePickerControl: View {
                 .buttonStyle(.plain)
                 .help("Preview \(voice.displayName)")
             }
+        }
+    }
+}
+
+struct SpeechSpeedPicker: View {
+    let voiceID: String
+    @Binding var speed: Int
+
+    var body: some View {
+        if let range = SpeechSpeed.range(for: voiceID) {
+            Picker("Speaking speed", selection: Binding(
+                get: { SpeechSpeed.clamped(speed, for: voiceID) },
+                set: { speed = $0 }
+            )) {
+                ForEach(Array(stride(from: range.lowerBound, through: range.upperBound, by: SpeechSpeed.step)), id: \.self) { value in
+                    Text(value == SpeechSpeed.normal ? "\(SpeechSpeed.label(value)) (Normal)" : SpeechSpeed.label(value))
+                        .tag(value)
+                }
+            }
+            .labelsHidden()
+            .fixedSize()
+        } else {
+            Text("Uses the voice’s default speed")
+                .font(.callout)
+                .foregroundStyle(.secondary)
         }
     }
 }

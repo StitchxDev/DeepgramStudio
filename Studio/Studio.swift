@@ -47,6 +47,7 @@ private enum Preferences {
         if let voiceID = defaults.string(forKey: "agent.speakVoiceID"), !voiceID.isEmpty {
             config.speakVoiceID = voiceID
         }
+        config.speakSpeed = defaults.object(forKey: "agent.speakSpeed") as? Int ?? SpeechSpeed.normal
         if let rawListen = defaults.string(forKey: "agent.listenModel") {
             config.listenModel = AgentListenModel(rawValue: rawListen)
         }
@@ -60,6 +61,7 @@ private enum Preferences {
         defaults.set(config.thinkProvider.rawValue, forKey: "agent.thinkProvider")
         defaults.set(config.thinkModelID, forKey: "agent.thinkModelID")
         defaults.set(config.speakVoiceID, forKey: "agent.speakVoiceID")
+        defaults.set(config.speakSpeed, forKey: "agent.speakSpeed")
         defaults.set(config.listenModel.rawValue, forKey: "agent.listenModel")
         defaults.set(config.prompt, forKey: "agent.prompt")
     }
@@ -174,9 +176,9 @@ private struct Studio: View {
         .tint(studioMint)
         .onAppear {
             do {
-                key = try KeyStore.read()
+                key = try KeyStore.local().read() ?? ""
             } catch {
-                self.error = error.localizedDescription
+                self.error = "Couldn’t load the local API key. \(error.localizedDescription)"
             }
             Task {
                 await refreshCatalogs()
@@ -196,7 +198,7 @@ private struct Studio: View {
             speechCleanup?()
             transcriptCleanup?()
         }
-        .sheet(isPresented: $keySheet) { keyManagementSheet }
+        .sheet(isPresented: $keySheet, onDismiss: { draft = "" }) { keyManagementSheet }
         .alert(
             "Deepgram Studio",
             isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })
@@ -283,10 +285,17 @@ private struct Studio: View {
     private var keyManagementSheet: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Deepgram API key").font(.title2.bold())
-            Text("All tools use your Deepgram project’s credits. Your key is stored securely in macOS Keychain.")
+            Text(KeyStore.canPersist
+                 ? "Your API key is encrypted and saved on this Mac. All tools use your Deepgram project’s credits."
+                 : "Your Mac’s Secure Enclave is unavailable. You can use your API key until you quit Deepgram Studio.")
                 .foregroundStyle(.secondary)
 
             SecureField("Paste your API key", text: $draft).textFieldStyle(.roundedBorder)
+
+            if key.isEmpty {
+                Button("Import from Keychain…") { importLegacyKey() }
+                    .help("Import a key saved by an earlier version. macOS may ask for access.")
+            }
 
             if let accountInfo {
                 VStack(alignment: .leading, spacing: 6) {
@@ -321,7 +330,7 @@ private struct Studio: View {
                 }
                 Spacer()
                 Button("Cancel") { keySheet = false }.keyboardShortcut(.cancelAction)
-                Button("Save key") {
+                Button(KeyStore.canPersist ? "Save key" : "Use for this session") {
                     saveKey(draft.trimmingCharacters(in: .whitespacesAndNewlines))
                 }
                 .keyboardShortcut(.defaultAction)
@@ -341,14 +350,30 @@ private struct Studio: View {
     }
 
     private func showKey() {
-        draft = key
+        draft = ""
         keyError = nil
         keySheet = true
     }
 
+    private func importLegacyKey() {
+        do {
+            guard let legacyKey = try LegacyKeychain.importKey(), !legacyKey.isEmpty else {
+                keyError = "No Deepgram API key was found in Keychain."
+                return
+            }
+            saveKey(legacyKey)
+        } catch {
+            keyError = error.localizedDescription
+        }
+    }
+
     private func saveKey(_ value: String) {
         do {
-            try KeyStore.save(value)
+            if value.isEmpty {
+                try KeyStore.local().remove()
+            } else if KeyStore.canPersist {
+                try KeyStore.local().save(value)
+            }
             if key != value {
                 agent.stop()
                 liveTranscriber.stop()
@@ -411,13 +436,14 @@ private struct Studio: View {
     }
 
     private func refreshAccount() async {
-        guard !key.isEmpty else {
+        let requestedKey = key
+        guard !requestedKey.isEmpty else {
             accountInfo = nil
             return
         }
         loadingAccount = true
         defer { loadingAccount = false }
-        if let info = try? await Deepgram.fetchAccountInfo(key: key) {
+        if let info = try? await Deepgram.fetchAccountInfo(key: requestedKey), requestedKey == key {
             accountInfo = info
         }
     }

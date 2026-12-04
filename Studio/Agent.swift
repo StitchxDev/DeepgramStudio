@@ -182,6 +182,7 @@ final class Agent: ObservableObject {
     private let suppressMicUpload = LockedFlag()
     private var activeConfig = AgentConfiguration()
     private var activeCatalog: [ThinkModel] = ThinkModel.fallbackCatalog
+    private var pendingSpeakUpdate = false
 
     func start(key: String, config: AgentConfiguration, catalog: [ThinkModel]) {
         guard !active else { return }
@@ -199,6 +200,7 @@ final class Agent: ObservableObject {
         cancelledCallIDs.removeAll()
         activeConfig = config
         activeCatalog = catalog
+        pendingSpeakUpdate = false
         if !config.continueHistory {
             turns = []
         }
@@ -309,12 +311,13 @@ final class Agent: ObservableObject {
     func updateSpeak(config: AgentConfiguration) {
         guard active else { return }
         activeConfig.speakVoiceID = config.speakVoiceID
-        activeConfig.useCustomSpeed = config.useCustomSpeed
         activeConfig.speakSpeed = config.speakSpeed
-        sendJSON([
-            "type": "UpdateSpeak",
-            "speak": ["provider": Self.buildSpeakProvider(config)]
-        ])
+        guard audio != nil else {
+            pendingSpeakUpdate = true
+            return
+        }
+        pendingSpeakUpdate = false
+        sendJSON(Self.buildSpeakUpdate(activeConfig))
     }
 
     func updateThink(config: AgentConfiguration, catalog: [ThinkModel]) {
@@ -379,6 +382,7 @@ final class Agent: ObservableObject {
         switch event["type"] as? String {
         case "Welcome":
             sessionID = event["request_id"] as? String
+            pendingSpeakUpdate = false
             let settings = Self.buildSettingsPayload(
                 config: activeConfig,
                 catalog: activeCatalog,
@@ -414,6 +418,9 @@ final class Agent: ObservableObject {
             syncMicGate()
             let frames = started.frames
             status = "Listening"
+            if pendingSpeakUpdate {
+                updateSpeak(config: activeConfig)
+            }
             startKeepAliveLoop(ws: ws)
             let gate = suppressMicUpload
             let timestamp = lastAudioFrameAt
@@ -482,7 +489,8 @@ final class Agent: ObservableObject {
             turns.append(Turn(kind: .system, text: "Updated agent prompt."))
 
         case "SpeakUpdated":
-            turns.append(Turn(kind: .system, text: "Updated voice to \(activeConfig.speakVoiceID)."))
+            let speed = SpeechSpeed.clamped(activeConfig.speakSpeed, for: activeConfig.speakVoiceID)
+            turns.append(Turn(kind: .system, text: "Updated voice to \(activeConfig.speakVoiceID) at \(SpeechSpeed.label(speed))."))
 
         case "ThinkUpdated":
             let modelID = activeConfig.effectiveModelID(from: activeCatalog)
@@ -713,7 +721,11 @@ final class Agent: ObservableObject {
         return think
     }
 
-    static func buildSpeakProvider(_ config: AgentConfiguration) -> [String: Any] {
+    static func buildSpeakUpdate(_ config: AgentConfiguration) -> [String: Any] {
+        ["type": "UpdateSpeak", "speak": ["provider": buildSpeakProvider(config, includeDefaultSpeed: true)]]
+    }
+
+    static func buildSpeakProvider(_ config: AgentConfiguration, includeDefaultSpeed: Bool = false) -> [String: Any] {
         var provider: [String: Any] = [
             "type": "deepgram",
             "model": config.speakVoiceID
@@ -721,9 +733,9 @@ final class Agent: ObservableObject {
         if config.speakVoiceID.hasPrefix("flux-") {
             provider["version"] = "v2"
         }
-        if config.useCustomSpeed {
-            let range: ClosedRange<Double> = config.speakVoiceID.hasPrefix("flux-") ? 0.5...1.5 : 0.7...1.5
-            provider["speed"] = min(max(config.speakSpeed, range.lowerBound), range.upperBound)
+        let speed = SpeechSpeed.clamped(config.speakSpeed, for: config.speakVoiceID)
+        if speed != SpeechSpeed.normal || (includeDefaultSpeed && SpeechSpeed.range(for: config.speakVoiceID) != nil) {
+            provider["speed"] = SpeechSpeed.multiplier(speed)
         }
         return provider
     }

@@ -26,6 +26,13 @@ struct VoiceAgentView: View {
         thinkModels.filter { $0.provider == config.thinkProvider.rawValue }
     }
 
+    private var listenModelID: Binding<String> {
+        Binding(
+            get: { config.listenModel.id },
+            set: { config.listenModel = AgentListenModel(rawValue: $0) }
+        )
+    }
+
     private var selectedModel: ThinkModel? {
         let id = config.effectiveModelID(from: thinkModels)
         return managedModelsForProvider.first(where: { $0.id == id })
@@ -157,12 +164,11 @@ struct VoiceAgentView: View {
 
                     Text("AI Model").foregroundStyle(.secondary).padding(.leading, 12)
                     if config.thinkProvider.usesManagedCatalog {
-                        Picker("AI Model", selection: $config.thinkModelID) {
-                            ForEach(managedModelsForProvider) { model in
-                                Text(model.name).tag(model.id)
-                            }
-                        }
-                        .labelsHidden()
+                        SearchablePicker(
+                            "AI Model",
+                            selection: $config.thinkModelID,
+                            options: managedModelsForProvider.map { .init(id: $0.id, title: $0.name) }
+                        )
                         .onChange(of: config.thinkModelID) { _, _ in
                             if agent.active {
                                 agent.updateThink(config: config, catalog: thinkModels)
@@ -183,19 +189,16 @@ struct VoiceAgentView: View {
                         previewPlayer: previewPlayer
                     )
                     .onChange(of: config.speakVoiceID) { _, _ in
-                        if agent.active {
-                            agent.updateSpeak(config: config)
-                        }
+                        agent.updateSpeak(config: config)
                     }
 
                     Text("Listen (STT)").foregroundStyle(.secondary).padding(.leading, 12)
                     HStack(spacing: 8) {
-                        Picker("Listen Model", selection: $config.listenModel) {
-                            ForEach(listenModels) { item in
-                                Text(item.displayName).tag(item)
-                            }
-                        }
-                        .labelsHidden()
+                        SearchablePicker(
+                            "Listen Model",
+                            selection: listenModelID,
+                            options: listenModels.map { .init(id: $0.id, title: $0.displayName) }
+                        )
                         .disabled(agent.active)
 
                         if !config.listenModel.isFlux {
@@ -209,6 +212,14 @@ struct VoiceAgentView: View {
                             .disabled(agent.active)
                         }
                     }
+                }
+
+                GridRow {
+                    Text("Speaking speed").foregroundStyle(.secondary)
+                    SpeechSpeedPicker(voiceID: config.speakVoiceID, speed: $config.speakSpeed)
+                        .onChange(of: config.speakSpeed) { _, _ in
+                            agent.updateSpeak(config: config)
+                        }
                 }
             }
 
@@ -325,18 +336,6 @@ struct VoiceAgentView: View {
                         .frame(width: 200)
                         .disabled(config.customEndpointURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                         Spacer()
-                        Toggle("Voice Speed", isOn: $config.useCustomSpeed)
-                        if config.useCustomSpeed {
-                            Slider(
-                                value: $config.speakSpeed,
-                                in: config.speakVoiceID.hasPrefix("flux-") ? 0.5...1.5 : 0.7...1.5,
-                                step: 0.05
-                            )
-                            .frame(width: 120)
-                            Text(String(format: "%.2fx", config.speakSpeed))
-                                .font(.caption.monospaced())
-                                .frame(width: 44)
-                        }
                     }
 
                     if !config.thinkProvider.requiresEndpoint {

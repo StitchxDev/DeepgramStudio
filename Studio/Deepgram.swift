@@ -1,49 +1,9 @@
 import Foundation
-import Security
 import UniformTypeIdentifiers
 
 struct StudioError: LocalizedError {
     let errorDescription: String?
     init(_ message: String) { errorDescription = message }
-}
-
-enum KeyStore {
-    private static let item: [String: Any] = [
-        kSecClass as String: kSecClassGenericPassword,
-        kSecAttrService as String: "local.deepgramstudio.mac",
-        kSecAttrAccount as String: "deepgram-api-key"
-    ]
-
-    static func read() throws -> String {
-        var result: CFTypeRef?
-        var query = item
-        query[kSecReturnData as String] = true
-        let status = SecItemCopyMatching(query as CFDictionary, &result)
-        if status == errSecItemNotFound { return "" }
-        try check(status)
-        return (result as? Data).flatMap { String(data: $0, encoding: .utf8) } ?? ""
-    }
-
-    static func save(_ key: String) throws {
-        if key.isEmpty {
-            let status = SecItemDelete(item as CFDictionary)
-            if status != errSecItemNotFound { try check(status) }
-            return
-        }
-        let data = [kSecValueData as String: Data(key.utf8)]
-        let status = SecItemUpdate(item as CFDictionary, data as CFDictionary)
-        if status == errSecItemNotFound {
-            try check(SecItemAdd(item.merging(data) { _, new in new } as CFDictionary, nil))
-        } else {
-            try check(status)
-        }
-    }
-
-    private static func check(_ status: OSStatus) throws {
-        guard status == errSecSuccess else {
-            throw StudioError(SecCopyErrorMessageString(status, nil) as String? ?? "Keychain is unavailable.")
-        }
-    }
 }
 
 enum Deepgram {
@@ -205,6 +165,7 @@ enum Deepgram {
         format: TTSFormat,
         sampleRate: Int?,
         bitRate: Int?,
+        speed: Int = SpeechSpeed.normal,
         key: String,
         onProgress: (@Sendable (SpeechProgress) -> Void)? = nil
     ) async throws -> SpeechGenerationResult {
@@ -216,6 +177,7 @@ enum Deepgram {
                 format: format,
                 sampleRate: sampleRate,
                 bitRate: bitRate,
+                speed: speed,
                 key: key
             )
             onProgress?(SpeechProgress(completedChunks: 1, totalChunks: 1, receivedBytes: result.data.count))
@@ -251,6 +213,7 @@ enum Deepgram {
                         container: "none",
                         sampleRate: rate,
                         bitRate: nil,
+                        speed: speed,
                         key: key
                     )
                     let chars = http.value(forHTTPHeaderField: "dg-char-count").flatMap(Int.init)
@@ -312,6 +275,7 @@ enum Deepgram {
         container: String?,
         sampleRate: Int?,
         bitRate: Int?,
+        speed: Int,
         key: String
     ) async throws -> (Data, HTTPURLResponse) {
         var attempt = 0
@@ -324,6 +288,7 @@ enum Deepgram {
                     container: container,
                     sampleRate: sampleRate,
                     bitRate: bitRate,
+                    speed: speed,
                     key: key
                 )
             } catch {
@@ -343,6 +308,7 @@ enum Deepgram {
         format: TTSFormat,
         sampleRate: Int?,
         bitRate: Int?,
+        speed: Int,
         key: String
     ) async throws -> SpeechGenerationResult {
         let (data, http) = try await speakRequest(
@@ -352,6 +318,7 @@ enum Deepgram {
             container: format.container,
             sampleRate: format.supportsSampleRate ? sampleRate : nil,
             bitRate: format.supportsBitRate ? bitRate : nil,
+            speed: speed,
             key: key
         )
         return SpeechGenerationResult(
@@ -371,6 +338,7 @@ enum Deepgram {
         container: String?,
         sampleRate: Int?,
         bitRate: Int?,
+        speed: Int,
         key: String
     ) async throws -> (Data, HTTPURLResponse) {
         let path = voice.hasPrefix("flux-") ? "/v2/speak" : "/v1/speak"
@@ -381,6 +349,10 @@ enum Deepgram {
         if let container { items.append(URLQueryItem(name: "container", value: container)) }
         if let sampleRate { items.append(URLQueryItem(name: "sample_rate", value: String(sampleRate))) }
         if let bitRate { items.append(URLQueryItem(name: "bit_rate", value: String(bitRate))) }
+        let speed = SpeechSpeed.clamped(speed, for: voice)
+        if speed != SpeechSpeed.normal {
+            items.append(URLQueryItem(name: "speed", value: String(SpeechSpeed.multiplier(speed))))
+        }
 
         var comps = URLComponents(string: "https://api.deepgram.com" + path)!
         comps.queryItems = items

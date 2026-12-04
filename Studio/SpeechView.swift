@@ -10,6 +10,7 @@ struct SpeechView: View {
     let onError: (String) -> Void
     let onRegisterCleanup: (@escaping () -> Void) -> Void
 
+    @AppStorage("tts.speakSpeed") private var speakSpeed = SpeechSpeed.normal
     @State private var script = ""
     @State private var format: TTSFormat = .mp3
     @State private var sampleRate: Int = 24000
@@ -80,6 +81,12 @@ struct SpeechView: View {
                     }
                     Spacer()
                 }
+
+                HStack(spacing: 8) {
+                    Text("Speaking speed").foregroundStyle(.secondary)
+                    SpeechSpeedPicker(voiceID: selectedVoiceID, speed: $speakSpeed)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
 
                 TextEditor(text: $script)
                     .font(.body)
@@ -241,6 +248,7 @@ struct SpeechView: View {
         let chosenFormat = format
         let chosenRate = sampleRate
         let chosenBitRate = bitRate
+        let chosenSpeed = speakSpeed
         let credential = key
 
         task = Task {
@@ -259,6 +267,7 @@ struct SpeechView: View {
                     format: chosenFormat,
                     sampleRate: (chosenFormat.supportsSampleRate || isLongScript) ? chosenRate : nil,
                     bitRate: chosenFormat.supportsBitRate ? chosenBitRate : nil,
+                    speed: chosenSpeed,
                     key: credential
                 ) { update in
                     Task { @MainActor in
